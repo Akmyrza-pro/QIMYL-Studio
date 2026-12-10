@@ -494,6 +494,23 @@ function download(name, data, type) {
   toast(t("toastExport"));
 }
 
+function demoChatReply(text) {
+  const lowered = text.toLocaleLowerCase();
+  if (lang === "ru") {
+    if (/костюм|одежд|цвет/.test(lowered)) return `Демо-ответ (Gemini-сервер не подключён). Для темы «${text}» выберите лёгкую, эластичную ткань и единый цветовой акцент. Проверьте, чтобы костюм не ограничивал движения, а детали были надёжно закреплены.`;
+    if (/сцен|расстанов|формац|построен/.test(lowered)) return `Демо-ответ (Gemini-сервер не подключён). Для темы «${text}» начните с простой симметричной расстановки, затем постепенно раскройте её диагоналями и перемещением групп. Оставьте свободный центр для главного момента.`;
+    return `Демо-ответ (Gemini-сервер не подключён). Для темы «${text}» попробуйте построить номер из трёх частей: короткое вступление, развитие с изменением темпа и выразительный финал. Сочетайте движения в унисон с короткими сольными эпизодами и оставьте паузы для акцентов.`;
+  }
+  if (lang === "en") {
+    if (/costume|clothes|color/.test(lowered)) return `Demo reply (Gemini server is not connected). For “${text}”, choose lightweight stretch fabric and one clear color accent. Make sure the outfit allows full movement and that all decorations are secure.`;
+    if (/stage|formation|spacing/.test(lowered)) return `Demo reply (Gemini server is not connected). For “${text}”, begin with a simple symmetrical formation, then open it into diagonals and moving groups. Keep the center clear for the main moment.`;
+    return `Demo reply (Gemini server is not connected). For “${text}”, shape the piece in three parts: a brief opening, a build with changing pace, and a clear ending. Mix unison movement with short solo moments, and leave pauses for emphasis.`;
+  }
+  if (/костюм|киім|түсі|түс/.test(lowered)) return `Демо жауап (Gemini сервері қосылмаған). «${text}» тақырыбына жеңіл, созылмалы мата мен бір негізгі түс таңдаңыз. Киім қимылға кедергі келтірмесін, әшекейлері мықтап бекітілсін.`;
+  if (/сахна|орналас|құрам|формац/.test(lowered)) return `Демо жауап (Gemini сервері қосылмаған). «${text}» үшін бишілерді әуелі симметриялы орналастырып, кейін диагональ мен топтардың қозғалысы арқылы сахнаны ашыңыз. Негізгі сәтке сахнаның ортасын бос қалдырыңыз.`;
+  return `Демо жауап (Gemini сервері қосылмаған). «${text}» тақырыбындағы биді үш бөлімге құрыңыз: қысқа кіріспе, қарқыны өзгеретін даму және есте қаларлық аяқталу. Бір ырғақтағы топтық қимылды шағын жеке эпизодтармен алмастырып, маңызды тұстарда кідіріс жасаңыз.`;
+}
+
 async function sendChat(text, kind) {
   const messages = document.querySelector("#chatMessages");
   messages.querySelector(".chat-prompts")?.remove();
@@ -509,30 +526,26 @@ async function sendChat(text, kind) {
 
   chatHistory.push({ role:"user", content:text });
   let reply = null;
-  let errorMessage = "";
   try {
     const response = await fetch("/api/chat", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
       body:JSON.stringify({ messages:chatHistory.slice(-10), language:lang })
     });
-    const data = await response.json();
-    if (response.ok) {
-      reply = data.reply;
-      if (!reply) errorMessage = t("serverUnavailable");
-    } else errorMessage = data.error || t("serverUnavailable");
+    // GitHub Pages has no API route, so answer locally instead of showing a server error.
+    if (!response.headers.get("content-type")?.includes("application/json") || response.status === 404 || response.status === 405) {
+      reply = demoChatReply(text);
+    } else {
+      const data = await response.json();
+      reply = response.ok && data.reply ? data.reply : demoChatReply(text);
+    }
   } catch {
-    errorMessage = t("serverUnavailable");
+    reply = demoChatReply(text);
   }
-  if (reply) chatHistory.push({ role:"assistant", content:reply });
-  else {
-    chatHistory.pop();
-    reply = errorMessage;
-  }
+  chatHistory.push({ role:"assistant", content:reply });
   assistant.textContent = reply;
   messages.scrollTop = messages.scrollHeight;
 }
-
 document.querySelector("#chatLauncher").addEventListener("click", () => {
   const panel = document.querySelector("#chatPanel");
   panel.hidden = !panel.hidden;
