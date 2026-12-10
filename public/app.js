@@ -273,22 +273,30 @@ async function generateIdea(theme, dancers, style, mood, extra) {
   const prompt = `Create a short virtual dance production concept in ${lang === "ru" ? "Russian" : lang === "en" ? "English" : "Kazakh"}.
 Theme: ${theme}. Dance style: ${style}. Mood: ${mood}. Dancers: ${dancers}. Extra: ${extra || "none"}.
 Include title, structure, movement language, stage and costume ideas.`;
+  const demoIdea = () => {
+    if (lang === "ru") return `Концепция «${theme}»\n\nПостановка для ${dancers} танцоров в стиле «${style}» и настроении «${mood}». Начните с короткого сольного вступления, затем постепенно объедините танцоров в общую композицию.\n\nДвижение: используйте контраст между плавными жестами и чёткими акцентами. Сцену можно оформить мягким боковым светом, а костюмы — выдержать в единой цветовой гамме. ${extra ? `Дополнительная идея: ${extra}` : ""}`;
+    if (lang === "en") return `“${theme}” — a dance concept\n\nA piece for ${dancers} dancers in a ${mood.toLowerCase()} mood, using ${style}. Open with a brief solo, then bring the dancers together in a shared formation.\n\nMovement: contrast flowing gestures with clear accents. Use soft side lighting and costumes in a coordinated palette. ${extra ? `Additional idea: ${extra}` : ""}`;
+    return `«${theme}» қойылым тұжырымдамасы\n\n${dancers} бишіге арналған, «${style}» стиліндегі «${mood}» қойылымы. Қысқа жеке биден бастап, бишілерді біртіндеп ортақ композицияға біріктіріңіз.\n\nҚимыл тілі: баяу, жұмсақ қимылдарды анық екпіндермен алмастырыңыз. Сахнаға бүйірден жұмсақ жарық түсіріп, костюмдердің түсін үйлестіріңіз. ${extra ? `Қосымша ой: ${extra}` : ""}`;
+  };
   try {
     const response = await fetch("/api/chat", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
       body:JSON.stringify({ messages:[{ role:"user", content:prompt }], language:lang })
     });
+    // GitHub Pages serves the static app but has no /api/chat route.
+    // Use the built-in demo instead of surfacing Safari's JSON parse error.
+    if (!response.headers.get("content-type")?.includes("application/json")) return demoIdea();
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Gemini сұрауын орындау мүмкін болмады.");
-    if (!data.reply) throw new Error("Gemini бос жауап қайтарды.");
+    if (response.status === 404 || response.status === 405) return demoIdea();
+    if (!response.ok) throw new Error(data.error || "Gemini request failed.");
+    if (!data.reply) throw new Error("Gemini returned an empty response.");
     return data.reply;
   } catch (error) {
-    if (error instanceof TypeError) throw new Error(t("serverUnavailable"));
+    if (error instanceof TypeError || error instanceof SyntaxError) return demoIdea();
     throw error;
   }
 }
-
 document.querySelectorAll("[data-go]").forEach(button => {
   button.addEventListener("click", () => goto(button.dataset.go));
 });
