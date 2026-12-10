@@ -1,0 +1,601 @@
+const STORE = "qimyl-studio-v1";
+
+const translations = {
+  kk: {
+    workspace:"ЖҰМЫС КЕҢІСТІГІ", navHome:"Басты бет", navIdea:"Идея генераторы",
+    navCostume:"Костюм дизайнері", navStage:"Stage director", myProjects:"МЕНІҢ ЖОБАЛАРЫМ",
+    savedLocal:"Жергілікті сақтау", privateData:"Жобаларыңыз осы құрылғыда", choreographer:"Хореограф",
+    studio:"Студия", allChangesSaved:"Барлық өзгеріс сақталды", creativeWorkspace:"ШЫҒАРМАШЫЛЫҚ КЕҢІСТІК",
+    heroTitle:'Қозғалысқа <em>жан</em><br>бітіріңіз.', heroDesc:"Би қойылымдарын ойлап табыңыз, сахнаны жобалаңыз — өз идеяңызды бір кеңістікте жүзеге асырыңыз.",
+    startProject:"Жобаны бастау", moveFeel:"ҚОЗҒАЛЫС · СЕЗІМ · ОЙ", yourTools:"СІЗДІҢ ҚҰРАЛДАРЫҢЫЗ",
+    threeWays:"Үш құрал. Бір қойылым.", ideaTitle:"Идея генераторы", ideaDesc:"Тақырып пен көңіл күйден қойылымның тұтас тұжырымдамасын құрыңыз.",
+    costumeTitle:"Костюм дизайнері", costumeDesc:"Бидің тақырыбына үйлескен сахналық образдың эскизін жасаңыз.",
+    stageTitle:"Stage director", stageDesc:"Бишілерді сахнаға орналастырып, композицияны интерактивті құрыңыз.",
+    exploreTool:"Құралды ашу", footerNote:"Би қиялдан басталады.", backHome:"Басты бет",
+    creativeAssistant:"Шығармашылық ассистент", ideaIntro:"Бірнеше бастапқы ой беріңіз. Қойылым тұжырымдамасын бірге жинақтайық.",
+    themeLabel:"Қойылым тақырыбы", themePlaceholder:"Мысалы: дала желі, еркіндік, тамырлар",
+    moodLabel:"Көңіл күйі", moodDramatic:"Драмалық", moodPlayful:"Ойнақы", moodDreamy:"Арманшыл", moodEnergetic:"Қуатты",
+    danceStyleLabel:"Би стилі", styleContemporary:"Заманауи би", styleFolk:"Заманауи этно", styleBallet:"Балет", styleFree:"Еркін стиль",
+    dancerCount:"Бишілер саны", extraDetails:"Қосымша ойлар", optional:"(міндетті емес)", extraPlaceholder:"Музыка, ұзақтығы немесе ерекше деталь…",
+    generateIdea:"✳  Тұжырымдама құрастыру", prototypeHint:"Идея Gemini API арқылы жасалады. Сұраулар серверге жіберіледі.", serverUnavailable:"Серверге қосыла алмадық. Серверді іске қосып, Gemini API кілтін тексеріңіз.",
+    generateImage:"Костюм суретін ЖИ арқылы жасау", imageDownload:"Суретті жүктеп алу", imagePrompt:"Сурет дайындалуда…", imageError:"Суретті жасау мүмкін болмады. API кілтін немесе серверді тексеріңіз.",
+    resultWaiting:"Сіздің келесі туындыңыз осы жерден басталады.", resultWaitingDesc:"Тақырып пен таңдауларыңызды енгізіп, алғашқы тұжырымдаманы жасаңыз.",
+    conceptSketch:"Образ эскизі", costumeIntro:"Қойылымыңыздың мінезін сахналық образға айналдырыңыз.", colorLabel:"Негізгі түс",
+    createSketch:"◈  Образды жаңарту", sketchHint:"Костюмді алдын ала қарау және SVG ретінде жүктеп алу мүмкін.",
+    stagePreview:"ЭСКИЗ · 01", downloadSvg:"SVG жүктеп алу ↗", lookLabel:"ҚОЙЫЛЫМ ОБРАЗЫ",
+    costumeDefault:"Жұмсақ мата, еркін силуэт, қозғалысты айқындайтын детальдар.",
+    stageIntro:"Бишілерді сахнаға қойып, композицияның жүрісін жоспарлаңыз.", interactiveStage:"Интерактивті сахна",
+    performers:"БИШІЛЕР", reset:"↺ Бастапқы күй", exportLayout:"Экспорттау ↗", audience:"КӨРЕРМЕН ЗАЛЫ", backstage:"САХНАНЫҢ АРТҚЫ ЖАҒЫ",
+    clickDrag:"Бишіні ұстап, жылжытыңыз", addDot:"Орнын ауыстырыңыз", composition:"КОМПОЗИЦИЯ",
+    composeTogether:"Қозғалысқа орын беріңіз.", composeDesc:"Нүктені сахнаның қалаған бөлігіне апарыңыз. Орналасуы сақталады.",
+    formationV:"V-тәрізді", formationLine:"Қатар", formationCircle:"Шеңбер",
+    stageTip:"Кеңес: бір бишіні алдыңғы шепке шығарып, фокус нүктесін жасаңыз.",
+    projectLabel:"ЖОБА", projectIntro:"Қойылымыңыздың негізгі ақпараты мен құралдарын бір жерден ашыңыз.",
+    projectOverview:"ЖОБАҒА ШОЛУ", continueProject:"Жобаны жалғастыру", projectIdeaHint:"Қойылым тұжырымдамасын жасаңыз",
+    projectCostumeHint:"Сахналық образды баптаңыз", projectStageHint:"Бишілердің орналасуын жоспарлаңыз",
+    profileSettings:"АККАУНТ", profileTitle:"Өз атыңызды енгізіңіз.", yourName:"Аты-жөні", namePlaceholder:"Мысалы: Әсем",
+    save:"Сақтау", localProfile:"Профиль осы браузерде сақталады.", helpTitle:"Қалай қолдануға болады?",
+    helpBody:"Үш құралдың бірін таңдап, идеяны, костюмді және сахнадағы орналасуды дайындаңыз. Жобалар құрылғыңызда сақталады.",
+    gotIt:"Түсінікті", chatWithQimyl:"QIMYL көмекшісі", assistantName:"QIMYL көмекшісі",
+    assistantOnline:"Би қойылымы бойынша кеңесші", chatWelcome:"Сәлем! Қойылымыңызға идея, хореография, костюм немесе сахна бойынша көмектесе аламын.",
+    chatPromptIdea:"Идея ұсын", chatPromptStage:"Сахна кеңесі", chatPromptCostume:"Костюм кеңесі",
+    chatPlaceholder:"Қойылым туралы сұрағыңызды жазыңыз…", chatDemo:"Gemini 3.5 Flash-Lite · сұхбат осы бетте уақытша сақталады",
+    ideaHeading:"Қойылым тұжырымдамасы", ideaSummary:"Тақырыбы «{theme}» болатын {dancers} бишіге арналған {style} қойылымы. Көңіл күйі — {mood}.",
+    structureLabel:"Қойылым құрылымы", structure:"Кіріспе: қозғалыс пен сахна фокусын қалыптастыру. Өрнек: бишілердің бағыттары мен деңгейін өзгерту. Оргилі: барлық бірліктерді бір композицияға қосу. Қорытынды: соңғы көріністі тұрақтандыру.",
+    movementLabel:"Қозғалыс тілі", movement:"Негізгі қозғалысты қысқа, таза ыммен жасаңыз. Бағыт, деңгей және динамика арқылы тақырыпты күшейтіңіз.",
+    stageLabel:"Сахна мен музыка", stageIdea:"Әуеннің ырғақтық акценттерімен жарық пен сахнаға шығу сәттерін сәйкестендіріңіз.",
+    extraLabel:"Қосымша деталь", saveToProject:"Жобаға сақтау", refresh:"Қайта құрастыру", savedToast:"Жобаға сақталды",
+    projectUntitled:"Жаңа қойылым", projectCreated:"Жаңа жоба жасалды", projectSaved:"Жоба сақталды",
+    emptyProject:"Әзірге жобалар жоқ — + батырмасын басыңыз.", projectCreatedOn:"Жасалған күні",
+    projectTheme:"Қойылым тақырыбы", projectNoTheme:"Тақырыпты идея генераторына енгізіңіз.",
+    nameRequired:"Аты-жөнді енгізіңіз.", toastExport:"Файл дайын."
+  },
+  ru: {
+    workspace:"РАБОЧЕЕ ПРОСТРАНСТВО", navHome:"Главная", navIdea:"Генератор идей", navCostume:"Дизайн костюма",
+    navStage:"Stage director", myProjects:"МОИ ПРОЕКТЫ", savedLocal:"Локальное хранение", privateData:"Проекты хранятся на устройстве",
+    choreographer:"Хореограф", studio:"Студия", allChangesSaved:"Все изменения сохранены", creativeWorkspace:"ТВОРЧЕСКОЕ ПРОСТРАНСТВО",
+    heroTitle:'Добавьте <em>душу</em><br>движению.', heroDesc:"Создавайте танцевальные постановки, проектируйте сцену и воплощайте идеи в одном пространстве.",
+    startProject:"Начать проект", moveFeel:"ДВИЖЕНИЕ · ЧУВСТВО · ИДЕЯ", yourTools:"ВАШИ ИНСТРУМЕНТЫ",
+    threeWays:"Три инструмента. Одна постановка.", ideaTitle:"Генератор идей", ideaDesc:"Сформируйте целую концепцию постановки по теме и настроению.",
+    costumeTitle:"Дизайн костюма", costumeDesc:"Создайте эскиз сценического образа в стиле постановки.", stageTitle:"Stage director",
+    stageDesc:"Располагайте танцоров на сцене и создавайте композицию.", exploreTool:"Открыть инструмент",
+    footerNote:"Танец начинается с фантазии.", backHome:"Главная", creativeAssistant:"Творческий ассистент",
+    ideaIntro:"Введите несколько исходных идей. Мы соберём концепцию постановки.", themeLabel:"Тема постановки",
+    themePlaceholder:"Например: ветер степей, свобода, корни", moodLabel:"Настроение", moodDramatic:"Драматично",
+    moodPlayful:"Игриво", moodDreamy:"Мечтательно", moodEnergetic:"Энергично", danceStyleLabel:"Стиль танца",
+    styleContemporary:"Современный танец", styleFolk:"Современное этно", styleBallet:"Балет", styleFree:"Свободный стиль",
+    dancerCount:"Количество танцоров", extraDetails:"Дополнительные идеи", optional:"(необязательно)",
+    extraPlaceholder:"Музыка, длительность или особая деталь…", generateIdea:"✳  Составить концепцию",
+    serverUnavailable:"Не удалось подключиться к серверу. Запустите сервер и проверьте API-ключ Gemini.", generateImage:"Создать эскиз костюма с ИИ", imageDownload:"Скачать изображение", imagePrompt:"Создаём эскиз…", imageError:"Не удалось создать изображение. Проверьте API-ключ или сервер.",
+    prototypeHint:"При наличии Gemini API идея создаётся сервером. Также доступен локальный демо-режим.",
+    resultWaiting:"Ваша следующая постановка начинается здесь.", resultWaitingDesc:"Введите тему и параметры.",
+    conceptSketch:"Эскиз образа", costumeIntro:"Превратите характер постановки в сценический образ.", colorLabel:"Основной цвет",
+    createSketch:"◈  Обновить образ", sketchHint:"Предпросмотр костюма доступен с возможностью экспорта SVG.",
+    stagePreview:"ЭСКИЗ · 01", downloadSvg:"Скачать SVG ↗", lookLabel:"ОБРАЗ ПОСТАНОВКИ",
+    costumeDefault:"Мягкая ткань, свободный силуэт и детали, подчёркивающие движение.",
+    stageIntro:"Расставьте танцоров и спланируйте композицию.", interactiveStage:"Интерактивная сцена",
+    performers:"ТАНЦОРЫ", reset:"↺ Сбросить", exportLayout:"Экспорт ↗", audience:"ЗРИТЕЛЬНЫЙ ЗАЛ", backstage:"ЗАДНИК",
+    clickDrag:"Перетащите танцора", addDot:"Измените позицию", composition:"КОМПОЗИЦИЯ",
+    composeTogether:"Добавьте движение в пространство.", composeDesc:"Перетащите точку в нужную часть сцены.",
+    formationV:"V-формация", formationLine:"Линия", formationCircle:"Круг",
+    stageTip:"Совет: выведите одного танцора вперёд и создайте акцент.",
+    projectLabel:"ПРОЕКТ", projectIntro:"Основная информация и инструменты проекта в одном месте.",
+    projectOverview:"О ПРОЕКТЕ", continueProject:"Продолжить проект", projectIdeaHint:"Создать концепцию постановки",
+    projectCostumeHint:"Настроить сценический образ", projectStageHint:"Спланировать расположение танцоров",
+    profileSettings:"АККАУНТ", profileTitle:"Введите своё имя.", yourName:"Имя", namePlaceholder:"Например: Асем",
+    save:"Сохранить", localProfile:"Профиль сохраняется в браузере.", helpTitle:"Как пользоваться?",
+    helpBody:"Выберите инструмент и подготовьте идею, костюм и расположение танцоров. Проекты сохраняются на устройстве.",
+    gotIt:"Понятно", chatWithQimyl:"Помощник QIMYL", assistantName:"Помощник QIMYL",
+    assistantOnline:"Консультант по постановкам", chatWelcome:"Здравствуйте! Я могу помочь с идей, хореографией, костюмами и сценой.",
+    chatPromptIdea:"Предложить идею", chatPromptStage:"Совет по сцене", chatPromptCostume:"Совет по костюму",
+    chatPlaceholder:"Напишите вопрос о постановке…", chatDemo:"Gemini 3.5 Flash-Lite · история чата временно хранится на странице",
+    ideaHeading:"Концепция постановки", ideaSummary:"Постановка в стиле «{style}» на тему «{theme}» для {dancers} танцоров. Настроение — {mood}.",
+    structureLabel:"Структура постановки", structure:"Вступление: определить фокус сцены. Развитие: менять направления и уровни движений. Кульминация: объединить танцоров в единую композицию. Завершение: стабилизировать финальную позу.",
+    movementLabel:"Язык движения", movement:"Используйте короткие точные жесты. Меняйте направление, уровень и динамику.",
+    stageLabel:"Сцена и музыка", stageIdea:"Согласуйте выходы и световые акценты с ритмическими акцентами музыки.",
+    extraLabel:"Дополнительная деталь", saveToProject:"Сохранить в проект", refresh:"Создать заново",
+    savedToast:"Сохранено в проект", projectUntitled:"Новая постановка", projectCreated:"Новый проект создан",
+    projectSaved:"Проект сохранён", emptyProject:"Проектов пока нет — нажмите +.", projectCreatedOn:"Дата создания",
+    projectTheme:"Тема постановки", projectNoTheme:"Введите тему в генераторе идей.", nameRequired:"Введите имя.",
+    toastExport:"Файл готов."
+  },
+  en: {
+    workspace:"WORKSPACE", navHome:"Home", navIdea:"Idea generator", navCostume:"Costume designer", navStage:"Stage director",
+    myProjects:"MY PROJECTS", savedLocal:"Local storage", privateData:"Projects stay on this device", choreographer:"Choreographer",
+    studio:"Studio", allChangesSaved:"All changes saved", creativeWorkspace:"CREATIVE WORKSPACE",
+    heroTitle:'Give movement <em>soul</em>.', heroDesc:"Create dance productions, plan the stage and bring every idea into one workspace.",
+    startProject:"Start project", moveFeel:"MOVEMENT · FEELING · IDEA", yourTools:"YOUR TOOLS",
+    threeWays:"Three tools. One production.", ideaTitle:"Idea generator", ideaDesc:"Build a complete production concept from a theme and mood.",
+    costumeTitle:"Costume designer", costumeDesc:"Design a stage look for the concept of your dance.", stageTitle:"Stage director",
+    stageDesc:"Place dancers and create an interactive composition.", exploreTool:"Open tool", footerNote:"Dance begins with imagination.",
+    backHome:"Home", creativeAssistant:"Creative assistant", ideaIntro:"Share a few starting ideas and build a production concept.",
+    themeLabel:"Production theme", themePlaceholder:"Example: wind of the steppe, freedom, roots", moodLabel:"Mood",
+    moodDramatic:"Dramatic", moodPlayful:"Playful", moodDreamy:"Dreamlike", moodEnergetic:"Energetic",
+    danceStyleLabel:"Dance style", styleContemporary:"Contemporary", styleFolk:"Contemporary folk", styleBallet:"Ballet", styleFree:"Free style",
+    dancerCount:"Number of dancers", extraDetails:"Additional ideas", optional:"(optional)", extraPlaceholder:"Music, duration or a special detail…",
+    generateIdea:"✳  Generate concept", prototypeHint:"Ideas are generated with the Gemini API. Requests are sent to the server.", serverUnavailable:"Could not reach the server. Start it and check your Gemini API key.", generateImage:"Generate costume image with AI", imageDownload:"Download image", imagePrompt:"Generating the design…", imageError:"Could not generate the image. Check the API key or server.",
+    resultWaiting:"Your next production starts here.", resultWaitingDesc:"Enter a theme and settings to begin.",
+    conceptSketch:"Look sketch", costumeIntro:"Turn the character of the production into a stage look.", colorLabel:"Primary color",
+    createSketch:"◈  Update look", sketchHint:"Preview the costume and download it as an SVG.",
+    stagePreview:"SKETCH · 01", downloadSvg:"Download SVG ↗", lookLabel:"PRODUCTION LOOK",
+    costumeDefault:"Soft fabric, a free silhouette and details that emphasise movement.",
+    stageIntro:"Place dancers and plan the stage composition.", interactiveStage:"Interactive stage",
+    performers:"DANCERS", reset:"↺ Reset", exportLayout:"Export ↗", audience:"AUDIENCE", backstage:"BACK OF STAGE",
+    clickDrag:"Drag a dancer", addDot:"Change position", composition:"COMPOSITION",
+    composeTogether:"Give movement a place.", composeDesc:"Drag a point to any area of the stage.",
+    formationV:"V formation", formationLine:"Line", formationCircle:"Circle",
+    stageTip:"Tip: bring one dancer forward to create a focal point.",
+    projectLabel:"PROJECT", projectIntro:"Project details and tools in one place.",
+    projectOverview:"PROJECT OVERVIEW", continueProject:"Continue project", projectIdeaHint:"Create a production concept",
+    projectCostumeHint:"Configure the stage look", projectStageHint:"Plan dancer positions",
+    profileSettings:"ACCOUNT", profileTitle:"Enter your name.", yourName:"Name", namePlaceholder:"Example: Asem",
+    save:"Save", localProfile:"The profile is stored in this browser.", helpTitle:"How to use",
+    helpBody:"Choose a tool to prepare an idea, costume and stage layout. Projects are saved on this device.",
+    gotIt:"Got it", chatWithQimyl:"QIMYL assistant", assistantName:"QIMYL assistant",
+    assistantOnline:"Production advisor", chatWelcome:"Hello! I can help with ideas, choreography, costumes and stage layout.",
+    chatPromptIdea:"Suggest an idea", chatPromptStage:"Stage advice", chatPromptCostume:"Costume advice",
+    chatPlaceholder:"Write a question about the production…", chatDemo:"Gemini 3.5 Flash-Lite · chat history stays temporarily on this page",
+    ideaHeading:"Production concept", ideaSummary:"A {style} production for {dancers} dancers about “{theme}”. Mood — {mood}.",
+    structureLabel:"Production structure", structure:"Opening: establish the stage focus. Development: change levels and directions. Climax: unite dancers in one composition. Ending: hold a clear final image.",
+    movementLabel:"Movement language", movement:"Use precise, concise gestures. Change direction, level and energy to reinforce the theme.",
+    stageLabel:"Stage and music", stageIdea:"Match entrances, exits and lighting accents with the rhythmic accents of the music.",
+    extraLabel:"Extra detail", saveToProject:"Save to project", refresh:"Regenerate",
+    savedToast:"Saved to project", projectUntitled:"New production", projectCreated:"New project created",
+    projectSaved:"Project saved", emptyProject:"No projects yet — press +.", projectCreatedOn:"Created",
+    projectTheme:"Production theme", projectNoTheme:"Enter a theme in the idea generator.", nameRequired:"Enter a name.",
+    toastExport:"File ready."
+  }
+};
+
+let lang = localStorage.getItem("qimyl-lang") || "kk";
+let currentProject = null;
+let selectedColor = "#d6a6bb";
+let toastTimer;
+let chatHistory = [];
+
+function t(key) {
+  return translations[lang]?.[key] || translations.en[key] || key;
+}
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[char]);
+}
+
+function projectData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORE)) || { projects:[], profile:"Әсем", stage:{} };
+  } catch {
+    return { projects:[], profile:"Әсем", stage:{} };
+  }
+}
+
+function persist(data) {
+  localStorage.setItem(STORE, JSON.stringify(data));
+}
+
+function toast(message) {
+  const element = document.querySelector("#toast");
+  element.textContent = message;
+  element.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => element.classList.remove("show"), 2300);
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(element => {
+    const value = t(element.dataset.i18n);
+    element.dataset.html !== undefined ? element.innerHTML = value : element.textContent = value;
+  });
+  document.querySelectorAll("[data-placeholder]").forEach(element => {
+    element.placeholder = t(element.dataset.placeholder);
+  });
+  document.querySelectorAll(".lang").forEach(button => {
+    button.classList.toggle("active", button.dataset.lang === lang);
+  });
+  renderProjectList();
+}
+
+function goto(name) {
+  const target = document.querySelector(`#view-${name}`);
+  if (!target) return;
+  document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view === target));
+  document.querySelectorAll(".nav-link").forEach(link => link.classList.toggle("active", link.dataset.view === name));
+  document.querySelector("#crumbCurrent").textContent =
+    name === "project" ? document.querySelector("#projectTitle").textContent :
+    t({ home:"navHome", ideas:"navIdea", costume:"navCostume", stage:"navStage" }[name]);
+  document.querySelector("#sidebar").classList.remove("open");
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+
+function renderProjectList() {
+  const data = projectData();
+  const list = document.querySelector("#projectList");
+  if (!data.projects.length) {
+    list.innerHTML = `<p class="empty-projects">${safe(t("emptyProject"))}</p>`;
+    return;
+  }
+  list.innerHTML = data.projects.slice(0, 8).map(project =>
+    `<button class="saved-project" data-project="${safe(project.id)}"><span class="project-mark"></span><span>${safe(project.name)}</span></button>`
+  ).join("");
+  list.querySelectorAll("[data-project]").forEach(button => {
+    button.addEventListener("click", () => openProject(button.dataset.project));
+  });
+}
+
+function createProject() {
+  const data = projectData();
+  const project = { id:"p" + Date.now(), name:t("projectUntitled"), created:new Date().toISOString(), theme:"", concept:null };
+  data.projects.unshift(project);
+  persist(data);
+  renderProjectList();
+  openProject(project.id);
+  toast(t("projectCreated"));
+}
+
+function openProject(id) {
+  const project = projectData().projects.find(item => item.id === id);
+  if (!project) return;
+  currentProject = id;
+  document.querySelector("#projectTitle").textContent = project.name;
+  const date = new Intl.DateTimeFormat(
+    lang === "kk" ? "kk-KZ" : lang === "ru" ? "ru-RU" : "en-US",
+    { year:"numeric", month:"long", day:"numeric" }
+  ).format(new Date(project.created));
+  document.querySelector("#projectDetail").innerHTML = `
+    <h2>${safe(project.name)}</h2>
+    <div class="project-meta"><span>${safe(t("projectCreatedOn"))}</span>${safe(date)}</div>
+    <div class="project-meta"><span>${safe(t("projectTheme"))}</span>${safe(project.theme || t("projectNoTheme"))}</div>`;
+  goto("project");
+}
+
+function saveConcept(concept) {
+  const data = projectData();
+  let project = data.projects.find(item => item.id === currentProject);
+  if (!project) {
+    project = { id:"p" + Date.now(), name:t("projectUntitled"), created:new Date().toISOString() };
+    data.projects.unshift(project);
+    currentProject = project.id;
+  }
+  project.theme = concept.theme;
+  project.concept = concept;
+  if (!project.name || project.name === t("projectUntitled")) {
+    project.name = concept.theme.slice(0, 38);
+  }
+  persist(data);
+  renderProjectList();
+  toast(t("savedToast"));
+}
+
+async function generateIdea(theme, dancers, style, mood, extra) {
+  const prompt = `Create a short virtual dance production concept in ${lang === "ru" ? "Russian" : lang === "en" ? "English" : "Kazakh"}.
+Theme: ${theme}. Dance style: ${style}. Mood: ${mood}. Dancers: ${dancers}. Extra: ${extra || "none"}.
+Include title, structure, movement language, stage and costume ideas.`;
+  try {
+    const response = await fetch("/api/chat", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ messages:[{ role:"user", content:prompt }], language:lang })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Gemini сұрауын орындау мүмкін болмады.");
+    if (!data.reply) throw new Error("Gemini бос жауап қайтарды.");
+    return data.reply;
+  } catch (error) {
+    if (error instanceof TypeError) throw new Error(t("serverUnavailable"));
+    throw error;
+  }
+}
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => goto(button.dataset.go));
+});
+document.querySelectorAll(".nav-link").forEach(link => {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    goto(link.dataset.view);
+  });
+});
+document.querySelectorAll(".lang").forEach(button => {
+  button.addEventListener("click", () => {
+    lang = button.dataset.lang;
+    localStorage.setItem("qimyl-lang", lang);
+    applyLanguage();
+  });
+});
+
+document.querySelector("#newProject").addEventListener("click", createProject);
+document.querySelector("#mobileMenu").addEventListener("click", () => {
+  document.querySelector("#sidebar").classList.toggle("open");
+});
+document.querySelector("#helpButton").addEventListener("click", () => document.querySelector("#helpDialog").showModal());
+document.querySelector("#profileButton").addEventListener("click", () => {
+  const profile = projectData();
+  document.querySelector("#profileInput").value = profile.profile || "";
+  document.querySelector("#profileDialog").showModal();
+});
+document.querySelector("#saveProfile").addEventListener("click", () => {
+  const name = document.querySelector("#profileInput").value.trim();
+  if (!name) {
+    document.querySelector("#profileInput").focus();
+    return;
+  }
+  const data = projectData();
+  data.profile = name;
+  persist(data);
+  document.querySelector("#profileName").textContent = name;
+  document.querySelector("#profileDialog").close();
+  toast(t("projectSaved"));
+});
+
+document.querySelector("#ideaDancers").addEventListener("input", event => {
+  document.querySelector("#dancerCountValue").textContent = event.target.value;
+});
+
+async function composeIdea() {
+  const theme = document.querySelector("#ideaTheme").value.trim();
+  if (!theme) {
+    document.querySelector("#ideaTheme").focus();
+    return;
+  }
+  const dancers = document.querySelector("#ideaDancers").value;
+  const style = document.querySelector("#ideaStyle").selectedOptions[0].textContent;
+  const mood = document.querySelector("#ideaMood").selectedOptions[0].textContent;
+  const extra = document.querySelector("#ideaExtra").value.trim();
+  const concept = { theme, dancers, style, mood, extra };
+  const submit = document.querySelector("#ideaForm button[type='submit']");
+  submit.disabled = true;
+
+  let aiText;
+  try {
+    aiText = await generateIdea(theme, dancers, style, mood, extra);
+  } catch (error) {
+    submit.disabled = false;
+    toast(error.message || t("serverUnavailable"));
+    return;
+  }
+  document.querySelector("#ideaResult").innerHTML = `
+    <div class="generated-result">
+      <span class="result-tag">✳ &nbsp; ${safe(t("ideaHeading").toUpperCase())}</span>
+      <h2>${safe(theme)}</h2>
+      <p>${safe(aiText).replace(/\n/g,"<br>")}</p>
+      <div class="result-actions">
+        <button class="button button-primary" id="saveIdea">${safe(t("saveToProject"))} ↗</button>
+        <button class="subtle-button" id="refreshIdea">${safe(t("refresh"))}</button>
+      </div>
+    </div>`;
+  submit.disabled = false;
+  document.querySelector("#saveIdea").addEventListener("click", () => saveConcept(concept));
+  document.querySelector("#refreshIdea").addEventListener("click", composeIdea);
+}
+
+document.querySelector("#ideaForm").addEventListener("submit", event => {
+  event.preventDefault();
+  composeIdea();
+});
+
+const colorNames = {
+  "#d6a6bb":"Раушан", "#d2fc75":"Жасыл", "#a7c6df":"Көгілдір",
+  "#f0c36a":"Кәріптас", "#bbabdf":"Боз күлгін", "#ededdf":"Ақ"
+};
+
+document.querySelectorAll(".swatch").forEach(button => {
+  button.addEventListener("click", () => {
+    selectedColor = button.dataset.color;
+    document.querySelectorAll(".swatch").forEach(item => item.classList.toggle("selected", item === button));
+    updateCostume();
+  });
+});
+
+function updateCostume() {
+  const svg = document.querySelector("#costumeSvg");
+  svg.querySelectorAll("stop").forEach((stop, index) => {
+    stop.setAttribute("stop-color", index ? selectedColor : mix(selectedColor, "#ffffff", 0.44));
+  });
+  const garment = svg.querySelector("path[fill='url(#garment)']");
+  if (garment) garment.setAttribute("fill", "url(#garment)");
+  document.querySelector("#costumeDescription").textContent =
+    `${colorNames[selectedColor]} түс, еркін силуэт және қозғалысқа арналған жеңіл маталар.`;
+}
+
+function mix(hex, white, ratio) {
+  const source = [1,3,5].map(index => parseInt(hex.slice(index, index + 2), 16));
+  return "#" + source.map((value, index) =>
+    Math.round(value * (1 - ratio) + 255 * ratio).toString(16).padStart(2, "0")
+  ).join("");
+}
+
+document.querySelector("#costumeForm").addEventListener("submit", event => {
+  event.preventDefault();
+  updateCostume();
+  toast(t("projectSaved"));
+});
+document.querySelector("#costumeStyle").addEventListener("change", updateCostume);
+document.querySelector("#downloadCostume").addEventListener("click", () => {
+  const source = new XMLSerializer().serializeToString(document.querySelector("#costumeSvg"));
+  download("qimyl-kostyum.svg", source, "image/svg+xml");
+});
+
+const formations = {
+  v:[[50,18],[36,36],[64,36],[24,54],[50,54],[76,54],[37,74],[63,74]],
+  line:[[16,50],[28,50],[40,50],[52,50],[64,50],[76,50],[88,50],[50,66]],
+  circle:[[50,18],[72,28],[82,50],[72,72],[50,82],[28,72],[18,50],[28,28]]
+};
+
+function drawStage(count, formation = "v") {
+  const board = document.querySelector("#stageBoard");
+  board.querySelectorAll(".dancer-dot").forEach(dot => dot.remove());
+  for (let index = 0; index < count; index++) {
+    const [x, y] = formations[formation][index % formations[formation].length];
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "dancer-dot";
+    dot.textContent = String(index + 1).padStart(2, "0");
+    dot.style.left = x + "%";
+    dot.style.top = y + "%";
+    dot.style.transform = "translate(-50%, -50%)";
+    dot.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      dot.setPointerCapture(event.pointerId);
+      dot.dataset.dragging = "true";
+    });
+    dot.addEventListener("pointermove", event => {
+      if (dot.dataset.dragging !== "true") return;
+      const rect = board.getBoundingClientRect();
+      dot.style.left = Math.max(6, Math.min(94, (event.clientX - rect.left) / rect.width * 100)) + "%";
+      dot.style.top = Math.max(9, Math.min(91, (event.clientY - rect.top) / rect.height * 100)) + "%";
+    });
+    dot.addEventListener("pointerup", () => dot.dataset.dragging = "false");
+    board.append(dot);
+  }
+}
+
+document.querySelector("#stageCount").addEventListener("change", event => {
+  drawStage(Number(event.target.value), document.querySelector(".formation-btn.selected").dataset.formation);
+});
+document.querySelectorAll(".formation-btn").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".formation-btn").forEach(item => item.classList.toggle("selected", item === button));
+    drawStage(Number(document.querySelector("#stageCount").value), button.dataset.formation);
+  });
+});
+document.querySelector("#resetStage").addEventListener("click", () => {
+  drawStage(Number(document.querySelector("#stageCount").value), "v");
+  document.querySelectorAll(".formation-btn").forEach(button => {
+    button.classList.toggle("selected", button.dataset.formation === "v");
+  });
+  toast(t("projectSaved"));
+});
+document.querySelector("#downloadStage").addEventListener("click", () => {
+  const dots = [...document.querySelectorAll(".dancer-dot")].map((dot, index) => {
+    const x = parseFloat(dot.style.left) * 10;
+    const y = parseFloat(dot.style.top) * 7;
+    return `<circle cx="${x}" cy="${y}" r="15" fill="#d2fc75"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="9" fill="#222">${index + 1}</text>`;
+  }).join("");
+  download("qimyl-stage-layout.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700"><rect width="1000" height="700" rx="160" fill="#282920" stroke="#9a9a78" stroke-width="3"/>${dots}</svg>`, "image/svg+xml");
+});
+
+function download(name, data, type) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([data], { type }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 500);
+  toast(t("toastExport"));
+}
+
+async function sendChat(text, kind) {
+  const messages = document.querySelector("#chatMessages");
+  messages.querySelector(".chat-prompts")?.remove();
+  const user = document.createElement("div");
+  user.className = "chat-message user-message";
+  user.textContent = text;
+  messages.append(user);
+
+  const assistant = document.createElement("div");
+  assistant.className = "chat-message assistant-message";
+  assistant.textContent = lang === "en" ? "Preparing an answer…" : lang === "ru" ? "Готовлю ответ…" : "Жауап дайындалуда…";
+  messages.append(assistant);
+
+  chatHistory.push({ role:"user", content:text });
+  let reply = null;
+  let errorMessage = "";
+  try {
+    const response = await fetch("/api/chat", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ messages:chatHistory.slice(-10), language:lang })
+    });
+    const data = await response.json();
+    if (response.ok) {
+      reply = data.reply;
+      if (!reply) errorMessage = t("serverUnavailable");
+    } else errorMessage = data.error || t("serverUnavailable");
+  } catch {
+    errorMessage = t("serverUnavailable");
+  }
+  if (reply) chatHistory.push({ role:"assistant", content:reply });
+  else {
+    chatHistory.pop();
+    reply = errorMessage;
+  }
+  assistant.textContent = reply;
+  messages.scrollTop = messages.scrollHeight;
+}
+
+document.querySelector("#chatLauncher").addEventListener("click", () => {
+  const panel = document.querySelector("#chatPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) document.querySelector("#chatInput").focus();
+});
+document.querySelector("#closeChat").addEventListener("click", () => document.querySelector("#chatPanel").hidden = true);
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => sendChat(button.textContent.trim(), button.dataset.prompt));
+});
+document.querySelector("#chatForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const input = document.querySelector("#chatInput");
+  const value = input.value.trim();
+  if (!value) return;
+  input.value = "";
+  sendChat(value);
+});
+
+const costumeForm = document.querySelector("#costumeForm");
+const costumeImageButton = document.createElement("button");
+costumeImageButton.type = "button";
+costumeImageButton.className = "button costume-image-button";
+costumeImageButton.id = "generateCostumeImage";
+costumeImageButton.dataset.i18n = "generateImage";
+costumeImageButton.textContent = t("generateImage");
+costumeForm.append(costumeImageButton);
+const costumeScene = document.querySelector(".costume-scene");
+const costumeImage = document.createElement("img");
+costumeImage.id = "generatedCostumeImage";
+costumeImage.alt = t("costumeTitle");
+costumeImage.hidden = true;
+costumeImage.style.cssText = "position:relative;z-index:1;max-width:90%;max-height:320px;object-fit:contain;border-radius:4px";
+costumeScene.insertBefore(costumeImage, costumeScene.querySelector(".look-label"));
+const costumeImageDownload = document.createElement("button");
+costumeImageDownload.type = "button";
+costumeImageDownload.className = "subtle-button";
+costumeImageDownload.dataset.i18n = "imageDownload";
+costumeImageDownload.textContent = t("imageDownload");
+costumeImageDownload.hidden = true;
+document.querySelector(".preview-top").insertBefore(costumeImageDownload, document.querySelector("#downloadCostume"));
+costumeImageDownload.addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = costumeImage.src;
+  link.download = "qimyl-costume-concept.png";
+  link.click();
+});
+costumeImageButton.addEventListener("click", async () => {
+  const theme = document.querySelector("#costumeTheme").value.trim();
+  const style = document.querySelector("#costumeStyle").selectedOptions[0].textContent;
+  costumeImageButton.disabled = true;
+  costumeImageButton.textContent = t("imagePrompt");
+  try {
+    const response = await fetch("/api/costume", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ theme:theme || t("costumeTitle"), style, color:selectedColor, language:lang })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.image) throw new Error(data.error || t("imageError"));
+    costumeImage.src = data.image;
+    costumeImage.hidden = false;
+    costumeImageDownload.hidden = false;
+    document.querySelector("#costumeSvg").hidden = true;
+  } catch (error) {
+    toast(error.message || t("imageError"));
+  } finally {
+    costumeImageButton.disabled = false;
+    costumeImageButton.textContent = t("generateImage");
+  }
+});
+
+applyLanguage();
+drawStage(6);
+document.querySelector("#profileName").textContent = projectData().profile || "Әсем";

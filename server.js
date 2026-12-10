@@ -1,0 +1,113 @@
+import express from "express";
+import "dotenv/config";
+import { GoogleGenAI } from "@google/genai";
+import { fileURLToPath } from "node:url";
+
+const app = express();
+const port = Number(process.env.PORT || 3000);
+const publicDir = fileURLToPath(new URL("./public/", import.meta.url));
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
+const ai = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+  : null;
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+app.use(express.json({ limit: "40kb" }));
+app.use(express.static(publicDir, { extensions: ["html"] }));
+
+// Small in-memory guardrail for a local educational prototype.
+const requests = new Map();
+app.use("/api", (req, res, next) => {
+  const now = Date.now();
+  const key = req.ip || req.socket.remoteAddress || "local";
+  const bucket = requests.get(key) || { start: now, count: 0 };
+  if (now - bucket.start > 60_000) {
+    bucket.start = now;
+    bucket.count = 0;
+  }
+  bucket.count += 1;
+  requests.set(key, bucket);
+  if (bucket.count > 30) {
+    return res.status(429).json({ error: "Сұрау тым жиі жіберілді. Бір минуттан кейін қайталап көріңіз." });
+  }
+  next();
+});
+
+function getApiError(error) {
+  const status = Number(error?.status || error?.statusCode || error?.response?.status);
+  if (status === 400) return [400, "Сұрау пішімі жарамсыз. Хабарламаны қысқартып, қайта жіберіңіз."];
+  if (status === 401 || status === 403) return [502, "Gemini API кілтін немесе Google AI Studio рұқсатын тексеріңіз."];
+  if (status === 404) return [502, "Модель табылмады. .env файлындағы модель атауын тексеріңіз."];
+  if (status === 429) return [429, "Gemini API сұрау шегіне жетті. Біраздан кейін қайталап көріңіз."];
+  return [502, "Gemini қызметі қазір жауап бермеді. Кейінірек қайталап көріңіз."];
+}
+
+app.post("/api/chat", async (req, res) => {
+  if (!ai) {
+    return res.status(503).json({ error: ".env файлына GEMINI_API_KEY кілтін енгізіп, серверді қайта іске қосыңыз." });
+  }
+  const { messages, language } = req.body || {};
+  const supportedLanguages = ["kk", "ru", "en"];
+  if (!Array.isArray(messages) || messages.length === 0 || !supportedLanguages.includes(language)) {
+    return res.status(400).json({ error: "Хабарлама немесе тіл параметрі жарамсыз." });
+  }
+  const history = messages.slice(-10);
+  if (history.some((message) =>
+    !message || !["user", "assistant"].includes(message.role) ||
+    typeof message.content !== "string" || !message.content.trim() || message.content.length > 3000
+  ) || history.at(-1)?.role !== "user") {
+    return res.status(400).json({ error: "Соңғы 10 хабарламаның пішімін тексеріңіз. Бір хабарлама 3000 таңбадан аспауы керек." });
+  }
+
+  const labels = { kk: ["Пайдаланушы", "Ассистент"], ru: ["Пользователь", "Ассистент"], en: ["User", "Assistant"] };
+  const prompt = history.map(({ role, content }) => `${labels[language][role === "user" ? 0 : 1]}: ${content.trim()}`).join("\n\n");
+  const languageName = { kk: "қазақ", ru: "орыс", en: "English" }[language];
+  const systemInstruction = `Сен виртуалды би қойылымдарын жасауға көмектесетін QIMYL хореографиялық ассистентісің. Тек ${languageName} тілінде жауап бер. Идея генерациясы, хореография, костюм дизайны және сахнадағы бишілердің орналасуы туралы нақты, пайдалы әрі сыпайы кеңес бер. Қажет болса қойылымды кезеңдерге бөліп ұсын. Білмейтін фактілерді ойдан шығарма. Қауіпті қимылдарды немесе бишінің денсаулығына зиян келтіруі мүмкін кеңесті ұсынба. Жеке деректер мен API кілттерін сұрама. Жауапты ықшам әрі түсінікті жаз.`;
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: MODEL,
+      input: prompt,
+      system_instruction: systemInstruction,
+      store: false
+    });
+    const reply = interaction.output_text?.trim();
+    if (!reply) return res.status(502).json({ error: "Gemini бос жауап қайтарды. Сұрағыңызды басқаша жазып көріңіз." });
+    res.json({ reply });
+  } catch (error) {
+    console.error("Gemini chat error:", error?.status || error?.message || "Unknown API error");
+    const [status, message] = getApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post("/api/costume", async (req, res) => {
+  if (!ai) return res.status(503).json({ error: ".env файлына GEMINI_API_KEY кілтін енгізіп, серверді қайта іске қосыңыз." });
+  const { theme, style, color, language } = req.body || {};
+  if ([theme, style, color].some((value) => typeof value !== "string" || !value.trim() || value.length > 120) || !["kk", "ru", "en"].includes(language)) {
+    return res.status(400).json({ error: "Костюм тақырыбы, стиль және түс параметрлерін тексеріңіз." });
+  }
+  const prompt = `Create a high-quality concept art image of a stage costume for a virtual dance performance. Theme: ${theme}. Dance style: ${style}. Main color: ${color}. Show one full-body costume on a simple, neutral studio background. Make the design practical for movement, culturally respectful, and visually clear. No text, no logos, no famous characters. This is a costume design visualization, not a photo of an identifiable person.`;
+  try {
+    const interaction = await ai.interactions.create({ model: IMAGE_MODEL, input: prompt });
+    const image = interaction.output_image;
+    if (!image?.data) return res.status(502).json({ error: "Сурет қайтарылмады. Басқа тақырыппен қайталап көріңіз." });
+    res.json({ image: `data:${image.mime_type || "image/png"};base64,${image.data}` });
+  } catch (error) {
+    console.error("Gemini image error:", error?.status || error?.message || "Unknown API error");
+    const [status, message] = getApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.listen(port, () => {
+  if (!ai) console.warn("GEMINI_API_KEY орнатылмаған. Gemini чат пен сурет генерациясы API кілті енгізілгенше қолжетімсіз.");
+  console.log(`QIMYL Studio: http://localhost:${port}`);
+});
