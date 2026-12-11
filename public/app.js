@@ -149,7 +149,7 @@ const translations = {
 
 let lang = localStorage.getItem("qimyl-lang") || "kk";
 let currentProject = null;
-let selectedColor = "#d6a6bb";
+let selectedColor = "#c8aa8a";
 let toastTimer;
 let chatHistory = [];
 
@@ -385,8 +385,8 @@ document.querySelector("#ideaForm").addEventListener("submit", event => {
 });
 
 const colorNames = {
-  "#d6a6bb":"Раушан", "#d2fc75":"Жасыл", "#a7c6df":"Көгілдір",
-  "#f0c36a":"Кәріптас", "#bbabdf":"Боз күлгін", "#ededdf":"Ақ"
+  "#c8aa8a":"Құм", "#d2b6a0":"Қызғылт беж", "#b89f86":"Жұмсақ тау",
+  "#c69a76":"Күрең", "#9c7b61":"Қоңыр беж", "#eee7dc":"Ақ сүйек"
 };
 
 document.querySelectorAll(".swatch").forEach(button => {
@@ -404,8 +404,16 @@ function updateCostume() {
   });
   const garment = svg.querySelector("path[fill='url(#garment)']");
   if (garment) garment.setAttribute("fill", "url(#garment)");
+  const kazakhSvg = document.querySelector(".kazakh-outfit svg");
+  const kazakhPaths = kazakhSvg ? [...kazakhSvg.querySelectorAll("path")] : [];
+  if (kazakhPaths[0]) kazakhPaths[0].setAttribute("fill", selectedColor);
+  if (kazakhPaths[1]) kazakhPaths[1].setAttribute("stroke", mix(selectedColor, "#000000", 0.28));
+  if (kazakhPaths[2]) kazakhPaths[2].setAttribute("fill", mix(selectedColor, "#ffffff", 0.22));
+  if (kazakhPaths[4]) kazakhPaths[4].setAttribute("fill", mix(selectedColor, "#ffffff", 0.44));
+  if (kazakhPaths[5]) kazakhPaths[5].setAttribute("fill", selectedColor);
+  if (kazakhPaths[6]) kazakhPaths[6].setAttribute("stroke", mix(selectedColor, "#000000", 0.28));
   document.querySelector("#costumeDescription").textContent =
-    `${colorNames[selectedColor]} түс, еркін силуэт және қозғалысқа арналған жеңіл маталар.`;
+    `${colorNames[selectedColor] || "Беж"} түс екі киімнің де негізгі реңкіне қолданылды.`;
 }
 
 function mix(hex, white, ratio) {
@@ -573,6 +581,7 @@ costumeImageButton.dataset.i18n = "generateImage";
 costumeImageButton.textContent = t("generateImage");
 costumeForm.append(costumeImageButton);
 const costumeScene = document.querySelector(".costume-scene");
+const outfitGrid = document.querySelector(".outfit-grid");
 const costumeImage = document.createElement("img");
 costumeImage.id = "generatedCostumeImage";
 costumeImage.alt = t("costumeTitle");
@@ -608,6 +617,7 @@ costumeImageButton.addEventListener("click", async () => {
     costumeImage.src = data.image;
     costumeImage.hidden = false;
     costumeImageDownload.hidden = false;
+    outfitGrid.hidden = true;
     document.querySelector("#costumeSvg").hidden = true;
   } catch (error) {
     toast(error.message || t("imageError"));
@@ -618,5 +628,6 @@ costumeImageButton.addEventListener("click", async () => {
 });
 
 applyLanguage();
+updateCostume();
 drawStage(6);
 document.querySelector("#profileName").textContent = projectData().profile || "Әсем";
