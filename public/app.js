@@ -729,6 +729,7 @@ function injectMotionVisionTool() {
   let poseFrameId = null;
   let motionFrameId = null;
   let lastMotionPixels = null;
+  let lastPosePoints = null;
   let poseChanged = false;
   let stableSince = 0;
   let loadingPoseModel = false;
@@ -744,6 +745,17 @@ function injectMotionVisionTool() {
     skeletonCanvas.height = video.videoHeight || 480;
     ctx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
     if (!landmarks?.length) return;
+    const trackedIndexes = [11,12,13,14,15,16,23,24,25,26,27,28];
+    const currentPosePoints = trackedIndexes.map(index => ({ x: landmarks[index]?.x || 0, y: landmarks[index]?.y || 0 }));
+    if (lastPosePoints) {
+      const movement = currentPosePoints.reduce((sum, point, index) => sum + Math.hypot(point.x - lastPosePoints[index].x, point.y - lastPosePoints[index].y), 0) / currentPosePoints.length;
+      if (movement > .012) { poseChanged = true; stableSince = 0; }
+      else if (poseChanged && auto.checked && !recognizing) {
+        if (!stableSince) stableSince = Date.now();
+        if (Date.now() - stableSince > 700) { poseChanged = false; stableSince = 0; recognize(); }
+      }
+    }
+    lastPosePoints = currentPosePoints;
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#d2fc75";
     skeletonConnections.forEach(([a, b]) => {
@@ -829,6 +841,7 @@ function injectMotionVisionTool() {
     poseFrameId = null;
     motionFrameId = null;
     lastMotionPixels = null;
+    lastPosePoints = null;
     poseChanged = false;
     skeletonCanvas.getContext("2d").clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
   }
@@ -838,7 +851,11 @@ function injectMotionVisionTool() {
     photoPreview.hidden = true;
     if (!navigator.mediaDevices?.getUserMedia) return setStatus("Бұл браузер камераны қолдамайды.");
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       video.srcObject = stream;
       video.hidden = false;
       placeholder.hidden = true;
@@ -920,11 +937,14 @@ function injectMotionVisionTool() {
   auto.addEventListener("change", () => {
     if (!auto.checked) { poseChanged = false; stableSince = 0; }
   });
+  let lastMotionVector = null;
   window.addEventListener("devicemotion", event => {
     const acceleration = event.accelerationIncludingGravity;
     if (!acceleration) return;
-    const strength = Math.hypot(acceleration.x || 0, acceleration.y || 0, acceleration.z || 0);
-    if (strength > 20 && Date.now() - lastShake > 1800) { lastShake = Date.now(); openCamera(); }
+    const vector = [acceleration.x || 0, acceleration.y || 0, acceleration.z || 0];
+    const change = lastMotionVector ? Math.hypot(...vector.map((value, index) => value - lastMotionVector[index])) : 0;
+    lastMotionVector = vector;
+    if (change > 4.5 && Date.now() - lastShake > 1800) { lastShake = Date.now(); openCamera(); }
   });
   openButton.addEventListener("click", async () => {
     if ("DeviceMotionEvent" in window && typeof window.DeviceMotionEvent.requestPermission === "function") {
