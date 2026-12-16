@@ -779,8 +779,8 @@ function injectMotionVisionTool() {
     if (poseLandmarker || loadingPoseModel) return;
     loadingPoseModel = true;
     try {
-      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm");
-      const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm");
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/+esm");
+      const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm");
       poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task" },
         runningMode: "VIDEO",
@@ -798,8 +798,12 @@ function injectMotionVisionTool() {
     const tick = () => {
       if (!stream) return;
       if (poseLandmarker && video.readyState >= 2) {
-        const output = poseLandmarker.detectForVideo(video, performance.now());
-        drawSkeleton(output.landmarks?.[0]);
+        try {
+          const output = poseLandmarker.detectForVideo(video, performance.now());
+          drawSkeleton(output.landmarks?.[0]);
+        } catch (error) {
+          console.warn("Pose detection frame failed", error);
+        }
       }
       poseFrameId = requestAnimationFrame(tick);
     };
