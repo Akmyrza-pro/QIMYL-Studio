@@ -7,6 +7,7 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const publicDir = fileURLToPath(new URL("./public/", import.meta.url));
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const VISION_MODEL = process.env.GEMINI_VISION_MODEL || MODEL;
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
 const ai = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
@@ -19,7 +20,7 @@ app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "no-referrer");
   next();
 });
-app.use(express.json({ limit: "40kb" }));
+app.use(express.json({ limit: "8mb" }));
 app.use(express.static(publicDir, { extensions: ["html"] }));
 
 // Small in-memory guardrail for a local educational prototype.
@@ -96,12 +97,72 @@ app.post("/api/costume", async (req, res) => {
   }
   const prompt = `Create a high-quality concept art image of a stage costume for a virtual dance performance. Theme: ${theme}. Dance style: ${style}. Main color: ${color}. Show one full-body costume on a simple, neutral studio background. Make the design practical for movement, culturally respectful, and visually clear. No text, no logos, no famous characters. This is a costume design visualization, not a photo of an identifiable person.`;
   try {
-    const interaction = await ai.interactions.create({ model: IMAGE_MODEL, input: prompt });
+    const interaction = await ai.interactions.create({
+      model: IMAGE_MODEL,
+      input: prompt,
+      // Use the current Interactions API image response format. The older
+      // response_modalities field causes a 400 with some image model versions.
+      response_format: {
+        type: "image",
+        aspect_ratio: "3:4",
+        image_size: "1K"
+      },
+      // This is a one-shot image request; do not persist it or wait for
+      // automatic continuation hops before returning the generated image.
+      store: false,
+      automatic_continuation: false
+    });
     const image = interaction.output_image;
     if (!image?.data) return res.status(502).json({ error: "Сурет қайтарылмады. Басқа тақырыппен қайталап көріңіз." });
     res.json({ image: `data:${image.mime_type || "image/png"};base64,${image.data}` });
   } catch (error) {
-    console.error("Gemini image error:", error?.status || error?.message || "Unknown API error");
+    console.error("Gemini image error:", {
+      status: error?.status || error?.statusCode || error?.response?.status,
+      message: error?.message,
+      details: error?.response?.data || error?.error
+    });
+    const [status, message] = getApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post("/api/recognize", async (req, res) => {
+  if (!ai) {
+    return res.status(503).json({ error: ".env файлына GEMINI_API_KEY кілтін енгізіп, серверді қайта іске қосыңыз." });
+  }
+
+  const { image, language = "kk" } = req.body || {};
+  if (typeof image !== "string" || !image.startsWith("data:image/")) {
+    return res.status(400).json({ error: "Камерадан дұрыс сурет алынбады." });
+  }
+
+  const match = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) return res.status(400).json({ error: "Сурет форматы жарамсыз." });
+
+  const [, mimeType, data] = match;
+  const languageName = { kk: "қазақ", ru: "орыс", en: "English" }[language] || "қазақ";
+  const prompt = `Суреттегі негізгі затты немесе нысанды анықта. Жауапты ${languageName} тілінде бер. `
+    + 'Тек қысқа әрі нақты JSON қайтар: {"name":"...","description":"...","confidence":"high|medium|low"}. '
+    + "Егер зат анық көрінбесе, name мәніне 'Анықталмады' деп жаз.";
+
+  try {
+    const response = await ai.models.generateContent({
+      model: VISION_MODEL,
+      contents: [{ role: "user", parts: [
+        { inlineData: { mimeType, data } },
+        { text: prompt }
+      ] }]
+    });
+    const raw = response.text?.trim() || "";
+    let result;
+    try {
+      result = JSON.parse(raw.replace(/^```json\s*/i, "").replace(/\s*```$/, ""));
+    } catch {
+      result = { name: raw || "Анықталмады", description: "Нысанды толық анықтау мүмкін болмады.", confidence: "low" };
+    }
+    res.json({ result });
+  } catch (error) {
+    console.error("Gemini recognition error:", error?.status || error?.message || "Unknown API error");
     const [status, message] = getApiError(error);
     res.status(status).json({ error: message });
   }

@@ -205,6 +205,7 @@ function goto(name) {
   document.querySelectorAll(".nav-link").forEach(link => link.classList.toggle("active", link.dataset.view === name));
   document.querySelector("#crumbCurrent").textContent =
     name === "project" ? document.querySelector("#projectTitle").textContent :
+    name === "motion" ? "Қозғалыс камерасы" :
     t({ home:"navHome", ideas:"navIdea", costume:"navCostume", stage:"navStage" }[name]);
   document.querySelector("#sidebar").classList.remove("open");
   window.scrollTo({ top:0, behavior:"smooth" });
@@ -598,30 +599,55 @@ document.querySelector(".preview-top").insertBefore(costumeImageDownload, docume
 costumeImageDownload.addEventListener("click", () => {
   const link = document.createElement("a");
   link.href = costumeImage.src;
-  link.download = "qimyl-costume-concept.png";
+  link.download = costumeImage.src.startsWith("data:image/svg")
+    ? "qimyl-costume-concept.svg"
+    : "qimyl-costume-concept.png";
   link.click();
 });
+
+function showCostumeImage(source) {
+  costumeImage.src = source;
+  costumeImage.hidden = false;
+  costumeImageDownload.hidden = false;
+  outfitGrid.hidden = true;
+  document.querySelector("#costumeSvg").hidden = true;
+}
+
+function showLocalCostumeFallback() {
+  const svg = document.querySelector("#costumeSvg").cloneNode(true);
+  svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const source = new XMLSerializer().serializeToString(svg);
+  showCostumeImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`);
+}
+
 costumeImageButton.addEventListener("click", async () => {
   const theme = document.querySelector("#costumeTheme").value.trim();
   const style = document.querySelector("#costumeStyle").selectedOptions[0].textContent;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
   costumeImageButton.disabled = true;
   costumeImageButton.textContent = t("imagePrompt");
   try {
     const response = await fetch("/api/costume", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ theme:theme || t("costumeTitle"), style, color:selectedColor, language:lang })
+      body:JSON.stringify({ theme:theme || t("costumeTitle"), style, color:selectedColor, language:lang }),
+      signal: controller.signal
     });
-    const data = await response.json();
-    if (!response.ok || !data.image) throw new Error(data.error || t("imageError"));
-    costumeImage.src = data.image;
-    costumeImage.hidden = false;
-    costumeImageDownload.hidden = false;
-    outfitGrid.hidden = true;
-    document.querySelector("#costumeSvg").hidden = true;
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.image) {
+      const error = new Error(data.error || t("imageError"));
+      error.status = response.status;
+      throw error;
+    }
+    showCostumeImage(data.image);
   } catch (error) {
-    toast(error.message || t("imageError"));
+    showLocalCostumeFallback();
+    toast(error.status === 429
+      ? "Gemini лимиті біткендіктен, жергілікті эскиз көрсетілді."
+      : (error.name === "AbortError" ? t("imageError") : (error.message || t("imageError"))));
   } finally {
+    clearTimeout(timeout);
     costumeImageButton.disabled = false;
     costumeImageButton.textContent = t("generateImage");
   }
@@ -631,3 +657,171 @@ applyLanguage();
 updateCostume();
 drawStage(6);
 document.querySelector("#profileName").textContent = projectData().profile || "Әсем";
+
+// Motion-triggered camera and Gemini vision prototype.
+function injectMotionVisionTool() {
+  const style = document.createElement("style");
+  style.textContent = `
+    .motion-layout{display:grid;grid-template-columns:minmax(280px,1fr) 320px;gap:14px}
+    .motion-camera{padding:14px;background:#201f1b;min-height:470px}
+    .motion-video-wrap{position:relative;min-height:390px;display:grid;place-items:center;overflow:hidden;border:1px solid #4b493b;border-radius:6px;background:#151513}
+    .motion-video-wrap video,.motion-video-wrap img{width:100%;height:390px;object-fit:cover}
+    .motion-video-wrap video{transform:scaleX(-1)}
+    .motion-placeholder{padding:30px;text-align:center;color:#aaa99f;font-size:11px;line-height:1.7}
+    .motion-placeholder b{display:block;color:#d2fc75;font-size:30px;margin-bottom:12px}
+    .motion-status{position:absolute;left:12px;right:12px;bottom:12px;padding:9px 11px;border-radius:4px;background:#111d;color:#eee;font-size:10px}
+    .motion-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .motion-controls .button{flex:1;min-width:150px}
+    .motion-side{padding:19px}
+    .motion-side h3{font:500 21px/1.3 var(--display);margin:12px 0 9px}
+    .motion-side p{font-size:10px;line-height:1.7;color:#81766b}
+    .motion-result{margin-top:18px;padding:14px;border:1px solid #ddd0c2;border-radius:5px;background:#fffaf4;min-height:115px}
+    .motion-result small{display:block;color:#a77d56;font-size:8px;letter-spacing:1.3px;text-transform:uppercase;margin-bottom:8px}
+    .motion-result h2{font:600 21px var(--display);margin:0 0 5px;color:#554234}
+    .motion-result p{margin:0;color:#81766b;font-size:10px;line-height:1.6}
+    @media(max-width:760px){.motion-layout{grid-template-columns:1fr}.motion-camera{min-height:0}.motion-video-wrap{min-height:310px}.motion-video-wrap video{height:310px}}
+  `;
+  document.head.append(style);
+
+  const nav = document.querySelector(".main-nav");
+  const navLink = document.createElement("a");
+  navLink.className = "nav-link";
+  navLink.href = "#motion";
+  navLink.dataset.view = "motion";
+  navLink.innerHTML = '<span class="nav-icon">◉</span><span data-motion-label>Камера AI</span>';
+  nav.append(navLink);
+  navLink.addEventListener("click", event => { event.preventDefault(); goto("motion"); });
+
+  const homeGrid = document.querySelector("#view-home .feature-grid");
+  const card = document.createElement("article");
+  card.className = "feature-card stage-card";
+  card.innerHTML = '<div class="card-top"><span class="tool-number">04 / VISION</span><span class="card-icon">◉</span></div><h3>Қозғалыс камерасы</h3><p>Телефонды сілкісеңіз, камера ашылады. Көрсеткен затыңызды Gemini танып береді.</p><button class="text-link" type="button"><span>Құралды ашу</span><span>↗</span></button>';
+  card.querySelector("button").addEventListener("click", () => goto("motion"));
+  homeGrid.append(card);
+
+  const section = document.createElement("section");
+  section.className = "view tool-view";
+  section.id = "view-motion";
+  section.innerHTML = `
+    <div class="tool-heading"><div><button class="back-link" type="button">← Басты бет</button><div class="eyebrow"><span class="eyebrow-line"></span><span>04 / VISION</span></div><h1>Қозғалыс камерасы</h1><p>Қозғалыс арқылы камераны ашып, көрсетілген нысанды танытыңыз.</p></div><span class="tool-badge">◉ Gemini Vision</span></div>
+    <div class="motion-layout"><div class="panel motion-camera"><div class="motion-video-wrap"><div class="motion-placeholder" id="motionPlaceholder"><b>◉</b>Камераны ашу үшін батырманы басыңыз немесе телефонды сілкіңіз.</div><video id="motionVideo" autoplay playsinline muted hidden></video><img id="motionPhotoPreview" alt="Таңдалған фото" hidden><div class="motion-status" id="motionStatus">Камера жабық</div></div><div class="motion-controls"><button class="button button-primary" id="openMotionCamera" type="button">Камераны ашу</button><button class="subtle-button" id="chooseMotionPhoto" type="button">Фото режимі</button><input id="motionPhotoInput" type="file" accept="image/*" hidden><button class="subtle-button" id="recognizeMotionObject" type="button" disabled>Қазір тану</button><button class="subtle-button" id="closeMotionCamera" type="button" disabled>Жабу</button></div></div><aside class="panel motion-side"><span class="side-kicker">ҚАЛАЙ ЖҰМЫС ІСТЕЙДІ</span><h3>Көрсетіңіз — танысын.</h3><p>Камераны ашып затты көрсетіңіз немесе галереядан фото таңдаңыз. Автоматты тану камера режимінде ғана жұмыс істейді.</p><label class="motion-auto"><input id="motionAuto" type="checkbox" checked> Автоматты тану</label><div class="motion-result" id="motionResult"><small>НӘТИЖЕ</small><h2>Күтілуде…</h2><p>Камераға бір затты анық көрсетіңіз.</p></div><p class="privacy-hint">Фото немесе камера кадры Gemini API-ге тану үшін жіберіледі. Әр тану API кредитін жұмсайды.</p></aside></div>`;
+  document.querySelector("main").append(section);
+
+  const video = section.querySelector("#motionVideo");
+  const photoPreview = section.querySelector("#motionPhotoPreview");
+  const photoInput = section.querySelector("#motionPhotoInput");
+  const choosePhotoButton = section.querySelector("#chooseMotionPhoto");
+  const placeholder = section.querySelector("#motionPlaceholder");
+  const status = section.querySelector("#motionStatus");
+  const result = section.querySelector("#motionResult");
+  const openButton = section.querySelector("#openMotionCamera");
+  const recognizeButton = section.querySelector("#recognizeMotionObject");
+  const closeButton = section.querySelector("#closeMotionCamera");
+  const auto = section.querySelector("#motionAuto");
+  let stream = null;
+  let photoData = null;
+  let recognitionTimer = null;
+  let recognizing = false;
+  let lastShake = 0;
+
+  function setStatus(message) { status.textContent = message; }
+  async function openCamera() {
+    if (stream) return;
+    photoData = null;
+    photoPreview.hidden = true;
+    if (!navigator.mediaDevices?.getUserMedia) return setStatus("Бұл браузер камераны қолдамайды.");
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      video.srcObject = stream;
+      video.hidden = false;
+      placeholder.hidden = true;
+      recognizeButton.disabled = false;
+      closeButton.disabled = false;
+      openButton.disabled = true;
+      setStatus("Камера ашық · затты көрсетіңіз");
+      if (auto.checked) recognitionTimer = setInterval(() => recognize(), 3000);
+    } catch (error) {
+      setStatus(error.name === "NotAllowedError" ? "Камераға рұқсат берілмеді." : "Камера ашылмады.");
+    }
+  }
+  function closeCamera() {
+    clearInterval(recognitionTimer);
+    recognitionTimer = null;
+    stream?.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    video.hidden = true;
+    placeholder.hidden = false;
+    recognizeButton.disabled = true;
+    closeButton.disabled = true;
+    openButton.disabled = false;
+    setStatus("Камера жабық");
+  }
+  function showPhoto(data) {
+    photoData = data;
+    photoPreview.src = data;
+    photoPreview.hidden = false;
+    placeholder.hidden = true;
+    video.hidden = true;
+    recognizeButton.disabled = false;
+    setStatus("Фото таңдалды · тануға дайын");
+  }
+  async function recognize() {
+    if ((!stream && !photoData) || recognizing || (stream && video.readyState < 2)) return;
+    recognizing = true;
+    recognizeButton.disabled = true;
+    setStatus("Gemini нысанды танып жатыр…");
+    let image = photoData;
+    if (!image) {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 800 / video.videoWidth);
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      image = canvas.toDataURL("image/jpeg", .72);
+    }
+    try {
+      const response = await fetch("/api/recognize", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ image, language:lang }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Тану мүмкін болмады.");
+      const item = data.result || {};
+      result.innerHTML = `<small>НӘТИЖЕ · ${safe(item.confidence || "medium")}</small><h2>${safe(item.name || "Анықталмады")}</h2><p>${safe(item.description || "")}</p>`;
+      setStatus("Тану аяқталды");
+    } catch (error) {
+      result.innerHTML = `<small>ҚАТЕ</small><h2>Тану орындалмады</h2><p>${safe(error.message)}</p>`;
+      setStatus("Қайталап көріңіз");
+    } finally {
+      recognizing = false;
+      recognizeButton.disabled = false;
+    }
+  }
+  openButton.addEventListener("click", openCamera);
+  choosePhotoButton.addEventListener("click", () => photoInput.click());
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => showPhoto(reader.result);
+    reader.readAsDataURL(file);
+  });
+  recognizeButton.addEventListener("click", recognize);
+  closeButton.addEventListener("click", closeCamera);
+  section.querySelector(".back-link").addEventListener("click", () => goto("home"));
+  auto.addEventListener("change", () => {
+    clearInterval(recognitionTimer);
+    recognitionTimer = auto.checked && stream ? setInterval(() => recognize(), 3000) : null;
+  });
+  window.addEventListener("devicemotion", event => {
+    const acceleration = event.accelerationIncludingGravity;
+    if (!acceleration) return;
+    const strength = Math.hypot(acceleration.x || 0, acceleration.y || 0, acceleration.z || 0);
+    if (strength > 20 && Date.now() - lastShake > 1800) { lastShake = Date.now(); openCamera(); }
+  });
+  openButton.addEventListener("click", async () => {
+    if ("DeviceMotionEvent" in window && typeof window.DeviceMotionEvent.requestPermission === "function") {
+      try { await window.DeviceMotionEvent.requestPermission(); } catch { /* camera still works */ }
+    }
+  }, { once:true });
+}
+
+injectMotionVisionTool();
