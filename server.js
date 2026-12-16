@@ -131,7 +131,7 @@ app.post("/api/recognize", async (req, res) => {
     return res.status(503).json({ error: ".env файлына GEMINI_API_KEY кілтін енгізіп, серверді қайта іске қосыңыз." });
   }
 
-  const { image, language = "kk" } = req.body || {};
+  const { image, language = "kk", mode = "object" } = req.body || {};
   if (typeof image !== "string" || !image.startsWith("data:image/")) {
     return res.status(400).json({ error: "Камерадан дұрыс сурет алынбады." });
   }
@@ -141,9 +141,14 @@ app.post("/api/recognize", async (req, res) => {
 
   const [, mimeType, data] = match;
   const languageName = { kk: "қазақ", ru: "орыс", en: "English" }[language] || "қазақ";
-  const prompt = `Суреттегі негізгі затты немесе нысанды анықта. Жауапты ${languageName} тілінде бер. `
-    + 'Тек қысқа әрі нақты JSON қайтар: {"name":"...","description":"...","confidence":"high|medium|low"}. '
-    + "Егер зат анық көрінбесе, name мәніне 'Анықталмады' деп жаз.";
+  const prompt = mode === "pose"
+    ? `Суретте биші бар болса, оның негізгі би позасын және дене қалпын талда. Жауапты ${languageName} тілінде бер. `
+      + 'Plié, arabesque, lunge, қол жоғары, қол екі жақта, бір аяқта тұру, секіру сияқты атауларды қолдан. '
+      + 'Тек қысқа әрі нақты JSON қайтар: {"name":"...","description":"...","confidence":"high|medium|low"}. '
+      + "Адам немесе поза анық көрінбесе, name мәніне 'Биші/поза анықталмады' деп жаз. Адамның жеке басын анықтауға тырыспа."
+    : `Суреттегі негізгі затты немесе нысанды анықта. Жауапты ${languageName} тілінде бер. `
+      + 'Тек қысқа әрі нақты JSON қайтар: {"name":"...","description":"...","confidence":"high|medium|low"}. '
+      + "Егер зат анық көрінбесе, name мәніне 'Анықталмады' деп жаз.";
 
   try {
     const response = await ai.models.generateContent({
