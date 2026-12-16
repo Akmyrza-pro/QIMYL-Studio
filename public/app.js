@@ -666,10 +666,13 @@ function injectMotionVisionTool() {
     .motion-camera{padding:14px;background:#201f1b;min-height:470px}
     .motion-video-wrap{position:relative;min-height:390px;display:grid;place-items:center;overflow:hidden;border:1px solid #4b493b;border-radius:6px;background:#151513}
     .motion-video-wrap video,.motion-video-wrap img{width:100%;height:390px;object-fit:cover}
+    .motion-video-wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     .motion-video-wrap video{transform:scaleX(-1)}
     .motion-placeholder{padding:30px;text-align:center;color:#aaa99f;font-size:11px;line-height:1.7}
     .motion-placeholder b{display:block;color:#d2fc75;font-size:30px;margin-bottom:12px}
     .motion-status{position:absolute;left:12px;right:12px;bottom:12px;padding:9px 11px;border-radius:4px;background:#111d;color:#eee;font-size:10px}
+    .motion-target{display:flex;align-items:center;gap:8px;margin-top:12px;color:#81766b;font-size:10px}
+    .motion-target select{flex:1;border:1px solid #d8cbbd;border-radius:4px;background:#fffdf9;color:#554234;padding:8px;font-size:10px}
     .motion-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
     .motion-controls .button{flex:1;min-width:150px}
     .motion-side{padding:19px}
@@ -704,11 +707,13 @@ function injectMotionVisionTool() {
   section.id = "view-motion";
   section.innerHTML = `
     <div class="tool-heading"><div><button class="back-link" type="button">← Басты бет</button><div class="eyebrow"><span class="eyebrow-line"></span><span>04 / VISION</span></div><h1>Қозғалыс камерасы</h1><p>Қозғалыс арқылы камераны ашып, көрсетілген нысанды танытыңыз.</p></div><span class="tool-badge">◉ Gemini Vision</span></div>
-    <div class="motion-layout"><div class="panel motion-camera"><div class="motion-video-wrap"><div class="motion-placeholder" id="motionPlaceholder"><b>◉</b>Камераны ашып, би позасын көрсетіңіз немесе телефонды сілкіңіз.</div><video id="motionVideo" autoplay playsinline muted hidden></video><img id="motionPhotoPreview" alt="Таңдалған фото" hidden><div class="motion-status" id="motionStatus">Камера жабық</div></div><div class="motion-controls"><button class="button button-primary" id="openMotionCamera" type="button">Камераны ашу</button><button class="subtle-button" id="chooseMotionPhoto" type="button">Фото режимі</button><input id="motionPhotoInput" type="file" accept="image/*" hidden><button class="subtle-button" id="recognizeMotionObject" type="button" disabled>Позаны анықтау</button><button class="subtle-button" id="closeMotionCamera" type="button" disabled>Жабу</button></div></div><aside class="panel motion-side"><span class="side-kicker">БИ ПОЗАСЫН ТАНУ</span><h3>Қимылды көрсетіңіз.</h3><p>Камера режимінде Gemini бишінің дене қалпын талдайды: plié, arabesque, lunge, қолдың бағыты және бір аяқта тұру сияқты позаларды анықтайды.</p><label class="motion-auto"><input id="motionAuto" type="checkbox" checked> Автоматты анықтау</label><div class="motion-result" id="motionResult"><small>ПОЗА НӘТИЖЕСІ</small><h2>Күтілуде…</h2><p>Камераға толық денеңіз көрінетіндей тұрыңыз.</p></div><p class="privacy-hint">Камера кадры Gemini API-ге позаны талдау үшін жіберіледі. Әр талдау API кредитін жұмсайды.</p></aside></div>`;
+    <div class="motion-layout"><div class="panel motion-camera"><div class="motion-video-wrap"><div class="motion-placeholder" id="motionPlaceholder"><b>◉</b>Камераны ашып, би позасын көрсетіңіз немесе телефонды сілкіңіз.</div><video id="motionVideo" autoplay playsinline muted hidden></video><img id="motionPhotoPreview" alt="Таңдалған фото" hidden><canvas id="motionSkeleton" aria-hidden="true"></canvas><div class="motion-status" id="motionStatus">Камера жабық</div></div><label class="motion-target">Үлгі поза<select id="motionTargetPose"><option value="">Еркін тексеру</option><option>1-арабеск</option><option>2-арабеск</option><option>3-арабеск</option><option>4-арабеск</option><option>Écarté devant</option><option>Écarté derrière</option><option>Bras bas / дайындық</option><option>1-қол позициясы</option><option>2-қол позициясы</option><option>3-қол позициясы</option><option>4-қол позициясы</option><option>5-қол позициясы</option></select></label><div class="motion-controls"><button class="button button-primary" id="openMotionCamera" type="button">Камераны ашу</button><button class="subtle-button" id="chooseMotionPhoto" type="button">Фото режимі</button><input id="motionPhotoInput" type="file" accept="image/*" hidden><button class="subtle-button" id="recognizeMotionObject" type="button" disabled>Позаны анықтау</button><button class="subtle-button" id="closeMotionCamera" type="button" disabled>Жабу</button></div></div><aside class="panel motion-side"><span class="side-kicker">БИ ПОЗАСЫН ТАНУ</span><h3>Қимылды көрсетіңіз.</h3><p>Үлгі позаны таңдаңыз. Live skeleton дене нүктелерін көрсетеді, ал қозғалыс тоқтағанда AI позаны автоматты тексереді.</p><label class="motion-auto"><input id="motionAuto" type="checkbox" checked> Қимыл тоқтағанда анықтау</label><div class="motion-result" id="motionResult"><small>ПОЗА НӘТИЖЕСІ</small><h2>Күтілуде…</h2><p>Камераға толық денеңіз көрінетіндей тұрыңыз.</p></div><p class="privacy-hint">Камера кадры Gemini API-ге позаны талдау үшін жіберіледі. Әр талдау API кредитін жұмсайды.</p></aside></div>`;
   document.querySelector("main").append(section);
 
   const video = section.querySelector("#motionVideo");
   const photoPreview = section.querySelector("#motionPhotoPreview");
+  const skeletonCanvas = section.querySelector("#motionSkeleton");
+  const targetPose = section.querySelector("#motionTargetPose");
   const photoInput = section.querySelector("#motionPhotoInput");
   const choosePhotoButton = section.querySelector("#chooseMotionPhoto");
   const placeholder = section.querySelector("#motionPlaceholder");
@@ -720,11 +725,113 @@ function injectMotionVisionTool() {
   const auto = section.querySelector("#motionAuto");
   let stream = null;
   let photoData = null;
+  let poseLandmarker = null;
+  let poseFrameId = null;
+  let motionFrameId = null;
+  let lastMotionPixels = null;
+  let poseChanged = false;
+  let stableSince = 0;
+  let loadingPoseModel = false;
   let recognitionTimer = null;
   let recognizing = false;
   let lastShake = 0;
 
   function setStatus(message) { status.textContent = message; }
+  const skeletonConnections = [[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],[9,10],[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[12,14],[14,16],[16,18],[16,20],[16,22],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[27,31],[24,26],[26,28],[28,30],[28,32]];
+  function drawSkeleton(landmarks) {
+    const ctx = skeletonCanvas.getContext("2d");
+    skeletonCanvas.width = video.videoWidth || 640;
+    skeletonCanvas.height = video.videoHeight || 480;
+    ctx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+    if (!landmarks?.length) return;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#d2fc75";
+    skeletonConnections.forEach(([a, b]) => {
+      const first = landmarks[a];
+      const second = landmarks[b];
+      if (!first || !second || (first.visibility ?? 1) < .35 || (second.visibility ?? 1) < .35) return;
+      ctx.beginPath();
+      ctx.moveTo(first.x * skeletonCanvas.width, first.y * skeletonCanvas.height);
+      ctx.lineTo(second.x * skeletonCanvas.width, second.y * skeletonCanvas.height);
+      ctx.stroke();
+    });
+    ctx.fillStyle = "#fffdf9";
+    landmarks.forEach(point => {
+      if ((point.visibility ?? 1) < .35) return;
+      ctx.beginPath();
+      ctx.arc(point.x * skeletonCanvas.width, point.y * skeletonCanvas.height, 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  async function loadPoseModel() {
+    if (poseLandmarker || loadingPoseModel) return;
+    loadingPoseModel = true;
+    try {
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm");
+      const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm");
+      poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task" },
+        runningMode: "VIDEO",
+        numPoses: 1
+      });
+      setStatus("Live skeleton дайын · позаны көрсетіңіз");
+    } catch (error) {
+      console.warn("Pose model could not load", error);
+      setStatus("Skeleton моделін жүктеу мүмкін болмады, камера жұмыс істеп тұр");
+    } finally {
+      loadingPoseModel = false;
+    }
+  }
+  function startPoseTracking() {
+    const tick = () => {
+      if (!stream) return;
+      if (poseLandmarker && video.readyState >= 2) {
+        const output = poseLandmarker.detectForVideo(video, performance.now());
+        drawSkeleton(output.landmarks?.[0]);
+      }
+      poseFrameId = requestAnimationFrame(tick);
+    };
+    cancelAnimationFrame(poseFrameId);
+    poseFrameId = requestAnimationFrame(tick);
+    loadPoseModel();
+  }
+  function startMotionMonitor() {
+    const sampleCanvas = document.createElement("canvas");
+    sampleCanvas.width = 64;
+    sampleCanvas.height = 48;
+    const sampleContext = sampleCanvas.getContext("2d", { willReadFrequently: true });
+    let lastSampleAt = 0;
+    const sample = timestamp => {
+      if (!stream) return;
+      if (timestamp - lastSampleAt > 180) {
+        lastSampleAt = timestamp;
+        sampleContext.drawImage(video, 0, 0, 64, 48);
+        const pixels = sampleContext.getImageData(0, 0, 64, 48).data;
+        if (lastMotionPixels) {
+          let difference = 0;
+          for (let index = 0; index < pixels.length; index += 16) difference += Math.abs(pixels[index] - lastMotionPixels[index]);
+          const moved = difference / (pixels.length / 16) > 10;
+          if (moved) { poseChanged = true; stableSince = 0; }
+          else if (poseChanged && auto.checked) {
+            if (!stableSince) stableSince = Date.now();
+            if (Date.now() - stableSince > 650) { poseChanged = false; stableSince = 0; recognize(); }
+          }
+        }
+        lastMotionPixels = new Uint8ClampedArray(pixels);
+      }
+      motionFrameId = requestAnimationFrame(sample);
+    };
+    motionFrameId = requestAnimationFrame(sample);
+  }
+  function stopTracking() {
+    cancelAnimationFrame(poseFrameId);
+    cancelAnimationFrame(motionFrameId);
+    poseFrameId = null;
+    motionFrameId = null;
+    lastMotionPixels = null;
+    poseChanged = false;
+    skeletonCanvas.getContext("2d").clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+  }
   async function openCamera() {
     if (stream) return;
     photoData = null;
@@ -739,7 +846,8 @@ function injectMotionVisionTool() {
       closeButton.disabled = false;
       openButton.disabled = true;
       setStatus("Камера ашық · затты көрсетіңіз");
-      if (auto.checked) recognitionTimer = setInterval(() => recognize(), 3000);
+      startPoseTracking();
+      startMotionMonitor();
     } catch (error) {
       setStatus(error.name === "NotAllowedError" ? "Камераға рұқсат берілмеді." : "Камера ашылмады.");
     }
@@ -747,6 +855,7 @@ function injectMotionVisionTool() {
   function closeCamera() {
     clearInterval(recognitionTimer);
     recognitionTimer = null;
+    stopTracking();
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
     video.srcObject = null;
@@ -758,6 +867,7 @@ function injectMotionVisionTool() {
     setStatus("Камера жабық");
   }
   function showPhoto(data) {
+    if (stream) closeCamera();
     photoData = data;
     photoPreview.src = data;
     photoPreview.hidden = false;
@@ -781,7 +891,7 @@ function injectMotionVisionTool() {
       image = canvas.toDataURL("image/jpeg", .72);
     }
     try {
-      const response = await fetch("/api/recognize", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ image, language:lang, mode:stream ? "pose" : "object" }) });
+      const response = await fetch("/api/recognize", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ image, language:lang, mode:stream ? "pose" : "object", targetPose:targetPose.value }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Тану мүмкін болмады.");
       const item = data.result || {};
@@ -796,7 +906,7 @@ function injectMotionVisionTool() {
     }
   }
   openButton.addEventListener("click", openCamera);
-  choosePhotoButton.addEventListener("click", () => photoInput.click());
+  choosePhotoButton.addEventListener("click", () => { if (stream) closeCamera(); photoInput.click(); });
   photoInput.addEventListener("change", () => {
     const file = photoInput.files?.[0];
     if (!file) return;
@@ -808,8 +918,7 @@ function injectMotionVisionTool() {
   closeButton.addEventListener("click", closeCamera);
   section.querySelector(".back-link").addEventListener("click", () => goto("home"));
   auto.addEventListener("change", () => {
-    clearInterval(recognitionTimer);
-    recognitionTimer = auto.checked && stream ? setInterval(() => recognize(), 3000) : null;
+    if (!auto.checked) { poseChanged = false; stableSince = 0; }
   });
   window.addEventListener("devicemotion", event => {
     const acceleration = event.accelerationIncludingGravity;
